@@ -53,6 +53,8 @@ vmalert:
   enabled: true
   spec:
     evaluationInterval: 30s
+    extraArgs:
+      notifier.blackhole: "true"
     resources:
       requests:
         cpu: 50m
