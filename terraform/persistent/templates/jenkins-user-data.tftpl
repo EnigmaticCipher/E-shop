@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+set -euxo pipefail
+
+# ShopOps Jenkins bootstrap for ${project} in ${region}.
+# This script runs through cloud-init on first boot. It is intentionally
+# idempotent enough to survive a manual restart of the instance.
+
+exec > >(tee -a /var/log/shopops-user-data.log) 2>&1
+
+export DEBIAN_FRONTEND=noninteractive
+
+echo "Starting ShopOps Jenkins bootstrap for ${project} in ${region}"
+
+# ---------------------------------------------------------------------------
+# Swap: Jenkins and Docker builds can exhaust a 2 GB t3.small.
+# ---------------------------------------------------------------------------
+if ! swapon --show | grep -q '/swapfile'; then
+  fallocate -l 2G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+fi
+
+if ! grep -q '^/swapfile ' /etc/fstab; then
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
+# ---------------------------------------------------------------------------
+# Base packages
+# ---------------------------------------------------------------------------
+apt-get update
+apt-get upgrade -y
+apt-get install -y \
+  ca-certificates \
+  curl \
+  git \
+  gnupg \
+  jq \
+  lsb-release \
+  openjdk-17-jre-headless \
+  software-properties-common \
+  unzip \
+  wget
+
+# ---------------------------------------------------------------------------
+# Jenkins LTS
+# ---------------------------------------------------------------------------
+curl -fsSL https://pkg.jenkins.io/debian-stable/jenkins.io-2023.key \
+  | gpg --dearmor --batch --yes -o /usr/share/keyrings/jenkins-keyring.gpg
+
+echo "deb [signed-by=/usr/share/keyrings/jenkins-keyring.gpg] https://pkg.jenkins.io/debian-stable binary/" \
+  > /etc/apt/sources.list.d/jenkins.list
+
+apt-get update
+apt-get install -y jenkins
+
+# ---------------------------------------------------------------------------
+# Docker
+# ---------------------------------------------------------------------------
+apt-get install -y docker.io
+usermod -aG docker jenkins
+systemctl enable docker
+systemctl restart docker
+
+# ---------------------------------------------------------------------------
+# AWS CLI v2
+# ---------------------------------------------------------------------------
+curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
+unzip -q /tmp/awscliv2.zip -d /tmp
+/tmp/aws/install --update
+
+# ---------------------------------------------------------------------------
+# kubectl (pinned to the EKS minor version for client/API compatibility)
+# ---------------------------------------------------------------------------
+KUBECTL_VERSION="v${eks_version}.0"
+curl -fsSL -o /usr/local/bin/kubectl \
+  "https://dl.k8s.io/release/$KUBECTL_VERSION/bin/linux/amd64/kubectl"
+chmod +x /usr/local/bin/kubectl
+
+# ---------------------------------------------------------------------------
+# Helm
+# ---------------------------------------------------------------------------
+curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+
+# ---------------------------------------------------------------------------
+# Trivy
+# ---------------------------------------------------------------------------
+curl -fsSL https://aquasecurity.github.io/trivy-repo/deb/public.key \
+  | gpg --dearmor --batch --yes -o /usr/share/keyrings/trivy.gpg
+
+echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb $(lsb_release -sc) main" \
+  > /etc/apt/sources.list.d/trivy.list
+
+apt-get update
+apt-get install -y trivy
+
+# ---------------------------------------------------------------------------
+# Start Jenkins after the docker group change
+# ---------------------------------------------------------------------------
+systemctl enable jenkins
+systemctl restart jenkins
+
+java -version
+aws --version
+kubectl version --client
+helm version
+trivy --version
+
+echo "Jenkins initial admin password file: /var/lib/jenkins/secrets/initialAdminPassword"
+echo "ShopOps Jenkins bootstrap complete"

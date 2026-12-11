@@ -1,0 +1,2 @@
+# Terraform manages the Lambda packaging but Stream D owns the handler.
+# Put incident_handler.py in this directory. Terraform zips the whole folder.

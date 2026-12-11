@@ -1,0 +1,5 @@
+bucket         = "shopops-tfstate-<ACCOUNT_ID>"
+key            = "ephemeral/terraform.tfstate"
+region         = "us-east-1"
+dynamodb_table = "shopops-tflock"
+encrypt        = true

@@ -4,6 +4,15 @@
 *.tfstate*
 *.lock.hcl
 *.log
+
+# Terraform local backend, plans, and Lambda packages
+backend.hcl
+*.tfplan
+terraform/**/*.zip
+lambda/**/*.zip
+lambda/**/__pycache__/
+lambda/**/*.pyc
+
 .vscode
 reports
 env

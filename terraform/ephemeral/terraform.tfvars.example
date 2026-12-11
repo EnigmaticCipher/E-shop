@@ -1,0 +1,15 @@
+region                  = "us-east-1"
+project                 = "shopops"
+owner                   = "team"
+persistent_state_bucket = "shopops-tfstate-123456789012"
+eks_version             = "1.33"
+cluster_name            = "eks-shopops"
+node_group_name         = "shopops-workers"
+eks_role_name           = "LabEksClusterRole"
+jenkins_role_name       = "LabRole"
+node_instance_type      = "t3.medium"
+node_count              = 2
+node_min_size           = 2
+node_max_size           = 3
+node_capacity_type      = "ON_DEMAND"
+alarm_threshold         = 75

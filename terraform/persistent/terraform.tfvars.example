@@ -1,0 +1,17 @@
+region                        = "us-east-1"
+project                       = "shopops"
+owner                         = "team"
+vpc_cidr                      = "10.0.0.0/16"
+admin_cidrs                   = ["203.0.113.10/32"]
+github_hook_cidrs             = ["140.82.112.0/20", "143.55.64.0/20", "185.199.108.0/22", "192.30.252.0/22"]
+allow_open_admin              = false
+jenkins_instance_type         = "t3.small"
+jenkins_profile_name          = "LabInstanceProfile"
+lab_role_name                 = "LabRole"
+jenkins_key_name              = "vockey"
+jenkins_ami_id                = ""
+eks_version                   = "1.33"
+cluster_name                  = "eks-shopops"
+node_group_name               = "shopops-workers"
+lambda_log_retention_days     = 7
+incident_bucket_expiration_days = 7
