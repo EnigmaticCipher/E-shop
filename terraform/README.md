@@ -126,6 +126,7 @@ Optional values to review:
 | File | Variable | Default | Notes |
 | --- | --- | --- | --- |
 | persistent | `jenkins_instance_type` | `t3.small` | `t3.small` or `t3.medium` |
+| persistent | `jenkins_volume_size` | `20` | Root EBS size in GiB; 16 is the practical minimum |
 | persistent | `jenkins_key_name` | `vockey` | Lab key pair |
 | persistent | `eks_version` | `1.33` | Pins the Jenkins kubectl client; keep equal to the ephemeral value |
 | persistent | `cluster_name` | `eks-shopops` | Must match the ephemeral stack |

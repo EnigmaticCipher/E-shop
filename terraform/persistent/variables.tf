@@ -78,6 +78,17 @@ variable "jenkins_instance_type" {
   }
 }
 
+variable "jenkins_volume_size" {
+  description = "Root EBS volume size in GiB for the Jenkins instance."
+  type        = number
+  default     = 20
+
+  validation {
+    condition     = var.jenkins_volume_size >= 16 && var.jenkins_volume_size <= 40
+    error_message = "jenkins_volume_size must be between 16 and 40 GiB."
+  }
+}
+
 variable "jenkins_profile_name" {
   description = "Pre-created LabInstanceProfile name."
   type        = string
