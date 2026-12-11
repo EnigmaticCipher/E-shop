@@ -45,7 +45,7 @@ apt-get install -y \
 # ---------------------------------------------------------------------------
 # Jenkins LTS
 # ---------------------------------------------------------------------------
-curl -fsSL https://pkg.jenkins.io/debian-stable/jenkins.io-2023.key \
+curl -fsSL https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key \
   | gpg --dearmor --batch --yes -o /usr/share/keyrings/jenkins-keyring.gpg
 
 echo "deb [signed-by=/usr/share/keyrings/jenkins-keyring.gpg] https://pkg.jenkins.io/debian-stable binary/" \
