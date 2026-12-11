@@ -1,0 +1,95 @@
+# Keep resource names short to avoid Kubernetes' 63-character label limit
+nameOverride: vmks
+
+# Disable heavy/unneeded components to protect your $50 budget & node RAM
+alertmanager:
+  enabled: false
+vmcluster:
+  enabled: false
+victoria-logs-single:
+  enabled: false
+victoria-traces-single:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+
+# Single-node VictoriaMetrics storage (replaces Prometheus server)
+vmsingle:
+  enabled: true
+  spec:
+    retentionPeriod: "1" # 1 day retention (minimum supported by VMSingle is 24h / 1d)
+    storage:
+      storageClassName: gp3
+      accessModes:
+        - ReadWriteOnce
+      resources:
+        requests:
+          storage: 5Gi
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 512Mi
+
+# Lightweight scraper that collects Kubernetes & app metrics and sends to VMSingle
+vmagent:
+  enabled: true
+  spec:
+    scrapeInterval: 30s
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 256Mi
+
+# Alert evaluator (queries VMSingle using VMRule manifests)
+vmalert:
+  enabled: true
+  spec:
+    evaluationInterval: 30s
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        memory: 128Mi
+
+# Grafana visualization (auto-configured with VictoriaMetrics datasource)
+grafana:
+  enabled: true
+  adminPassword: "shopops-admin"
+  persistence:
+    enabled: true
+    storageClassName: gp3
+    size: 2Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+
+# Lightweight exporters
+kube-state-metrics:
+  enabled: true
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 128Mi
+
+prometheus-node-exporter:
+  enabled: true
+  resources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      memory: 64Mi
