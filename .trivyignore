@@ -1,0 +1,3 @@
+# Accepted risk for the demo. See docs/decisions/trivy-risk-acceptance.md
+CVE-2026-47890
+CVE-2026-47892
