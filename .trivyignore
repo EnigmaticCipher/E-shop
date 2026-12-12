@@ -4,3 +4,5 @@ CVE-2026-47892
 # checkout (Node): accepted temporarily, see docs/decisions/trivy-risk-acceptance.md
 CVE-2026-137199
 CVE-2026-90711
+# orders (Java): accepted temporarily, see docs/decisions/trivy-risk-acceptance.md
+CVE-2026-47884

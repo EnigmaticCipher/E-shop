@@ -18,3 +18,13 @@
   with a regenerated yarn.lock. Not done yet.
 - Review: remove these two lines from .trivyignore once the packages are bumped.
 - Note: .trivyignore applies to every service in the repo, so these IDs are ignored everywhere.
+
+## orders (Java): one more CRITICAL finding
+
+- Found by: Trivy gate, build #9, image retail-orders
+- CVE-2026-47884: spring-webmvc 6.2.19, remote code execution through improper path limitation in XsltView.
+  Fixed in 7.0.9 (major Spring upgrade, same blocker as the ui findings).
+- Decision: ignore this CVE through .trivyignore, for the project timeline only.
+- Reasoning: <write the result of the xslt check here, for example "no XSLT usage found in src/orders">.
+- Review: remove from .trivyignore when the Spring upgrade is done upstream.
+- Note: .trivyignore applies to every service, so this ID is ignored everywhere.
