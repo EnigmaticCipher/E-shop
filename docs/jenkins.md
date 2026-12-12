@@ -41,7 +41,9 @@ The following steps are performed manually after the first boot:
 |---|---|
 | Detect changes | Compares the latest commit with the previous one for each `src/<service>` directory. The `BUILD_ALL` parameter can force all services to build. |
 | Build, scan and push | Builds the Docker image, scans it with Trivy, then pushes it to ECR tagged with the Jenkins build number. |
-| Deploy and verify | Updates the Kubernetes deployment image using `kubectl set image` in the `retail` namespace, then checks the deployment using `kubectl rollout status`. |
+| Deploy and verify | Updates the Kubernetes deployment image using `kubectl set image` in the `retail` namespace, then checks the deployment using `kubectl rollout status`. If the rollout fails, the stage prints the pods, recent events and the service logs before failing the build. |
+
+The `cart` service is called `carts` in Kubernetes, so the deploy stage maps the service name to the deployment name explicitly. The ECR repository is still `retail-cart`.
 
 ## Trivy security gate and accepted risks
 
@@ -61,17 +63,28 @@ The justification is documented in:
 
 All other CRITICAL findings continue to fail the pipeline.
 
+Two more services produced CRITICAL findings and were handled the same way:
+
+| Service | CVE | Library |
+|---|---|---|
+| ui | CVE-2026-47890, CVE-2026-47892 | spring-webflux |
+| orders | CVE-2026-47884 | spring-webmvc |
+| checkout | CVE-2026-137199, CVE-2026-90711 | cross-spawn, proxy-addr |
+
+Five CVEs in total are accepted through `.trivyignore`. The Spring ones need a major upgrade. The Node ones have small fixed versions (cross-spawn 7.1.0, proxy-addr 2.0.8) that should replace the exception when time allows. Note that `.trivyignore` applies to every service in the repository.
+
 ## What was verified
 
 - GitHub webhook delivery automatically triggers Jenkins builds.
-- A build failing because of a CRITICAL vulnerability.
-- A subsequent successful build with an image pushed to Amazon ECR.
-- Successful deployment and rollout verification for the UI service.
+- Builds failing because of a CRITICAL vulnerability (ui, checkout and orders), followed by successful builds with images pushed to Amazon ECR.
+- All five services (ui, catalog, cart, orders, checkout) were built, scanned, pushed and deployed to EKS, with a successful rollout check for each.
+- The rollout check caught an unhealthy deployment: the `carts` rollout timed out and failed the build. The cause was outside the pipeline and was fixed separately.
 - Jenkins access to EKS using its IAM role, documented in `docs/decisions/jenkins-eks-access.md`.
 
 ## Known limitations
 
-- The complete pipeline has been tested on the UI service only. The other four services use the same pipeline implementation but have not yet been fully verified.
+- The cart service is called `carts` in Kubernetes, so the Jenkinsfile maps the name explicitly.
+- Five CRITICAL CVEs are accepted through `.trivyignore` (see the Trivy section) and should be removed once the packages are upgraded.
 - Jenkins currently runs over plain HTTP.
 - The GitHub webhook does not use a secret.
 - Docker stores the ECR authentication token unencrypted in the Jenkins home directory. The token expires after 12 hours.
