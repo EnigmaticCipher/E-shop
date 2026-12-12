@@ -38,11 +38,19 @@ pipeline {
     stage('Deploy and verify') {
       when { expression { env.CHANGED?.trim() } }
       steps {
-        sh '''
+          sh '''
           aws eks update-kubeconfig --name $CLUSTER --region $AWS_REGION
+          kubectl get deploy -n retail
           for s in $CHANGED; do
-            kubectl set image deployment/$s "*=$REGISTRY/retail-$s:$BUILD_NUMBER" -n retail
-            kubectl rollout status deployment/$s -n retail --timeout=180s
+            D=$s
+            if [ "$s" = "cart" ]; then D=carts; fi
+            kubectl set image deployment/$D "*=$REGISTRY/retail-$s:$BUILD_NUMBER" -n retail
+            kubectl rollout status deployment/$D -n retail --timeout=180s || {
+              kubectl get pods -n retail -o wide
+              kubectl get events -n retail --sort-by=.lastTimestamp | tail -25
+              kubectl logs deploy/$D -n retail --tail=40
+              exit 1
+            }
           done
         '''
       }
