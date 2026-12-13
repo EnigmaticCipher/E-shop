@@ -30,7 +30,12 @@ spec:
           imagePullPolicy: {{ .Values.mysql.image.pullPolicy }}
           env:
             - name: MYSQL_ROOT_PASSWORD
-              value: my-secret-pw
+              # ShopOps patch P2: no password in a template. Reuse the key the
+              # chart already generates for the application account.
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.app.persistence.secret.name }}
+                  key: RETAIL_CATALOG_PERSISTENCE_PASSWORD
             - name: MYSQL_DATABASE
               value: {{ .Values.app.persistence.database }}
             - name: MYSQL_USER
@@ -50,6 +55,11 @@ spec:
             - name: mysql
               containerPort: 3306
               protocol: TCP
+          # ShopOps patch P3: database resources (see docs/decisions/chart-patches.md).
+          {{- with .Values.mysql.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
       {{- with .Values.mysql.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

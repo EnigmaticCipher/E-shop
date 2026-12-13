@@ -29,8 +29,13 @@ output "alarm_name" {
 }
 
 output "eks_role_arn" {
-  description = "IAM role used by the EKS cluster and nodes."
+  description = "IAM role used by the EKS control plane."
   value       = data.aws_iam_role.eks.arn
+}
+
+output "node_role_arn" {
+  description = "IAM role used by the managed node group."
+  value       = data.aws_iam_role.nodes.arn
 }
 
 output "jenkins_access_entry_arn" {

@@ -37,7 +37,8 @@ apt-get install -y \
   gnupg \
   jq \
   lsb-release \
-  openjdk-17-jre-headless \
+  openjdk-21-jre-headless \
+  fontconfig \
   software-properties-common \
   unzip \
   wget
@@ -45,10 +46,13 @@ apt-get install -y \
 # ---------------------------------------------------------------------------
 # Jenkins LTS
 # ---------------------------------------------------------------------------
-curl -fsSL https://pkg.jenkins.io/debian-stable/jenkins.io-2023.key \
-  | gpg --dearmor --batch --yes -o /usr/share/keyrings/jenkins-keyring.gpg
+# Jenkins rotated its repo signing key for LTS 2.541.1 (2026-01); the 2023 key
+# expired 2026-03-26 and apt fails with NO_PUBKEY 7198F4B714ABFC68 without it.
+mkdir -p /etc/apt/keyrings
+curl -fsSL https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key \
+  -o /etc/apt/keyrings/jenkins-keyring.asc
 
-echo "deb [signed-by=/usr/share/keyrings/jenkins-keyring.gpg] https://pkg.jenkins.io/debian-stable binary/" \
+echo "deb [signed-by=/etc/apt/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/" \
   > /etc/apt/sources.list.d/jenkins.list
 
 apt-get update

@@ -1,0 +1,45 @@
+# HPA load generator. Three pods loop over the storefront pages (home, catalog,
+# one product page) so the ui pods actually burn CPU. Stop it by scaling the
+# Deployment to zero.
+#
+# Start:  kubectl scale deployment/load-generator -n demo --replicas=3
+# Stop:   kubectl scale deployment/load-generator -n demo --replicas=0
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: load-generator
+  namespace: demo
+  labels:
+    app: load-generator
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: load-generator
+  template:
+    metadata:
+      labels:
+        app: load-generator
+    spec:
+      containers:
+        - name: wget-loop
+          image: public.ecr.aws/docker/library/busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              UI="http://ui.retail.svc.cluster.local"
+              PRODUCT="/catalog/cc789f85-1476-452a-8100-9e74502198e0"
+              echo "load generator started against $UI"
+              while true; do
+                wget -q -O /dev/null "$UI/" || true
+                wget -q -O /dev/null "$UI/catalog" || true
+                wget -q -O /dev/null "$UI$PRODUCT" || true
+                wget -q -O /dev/null "$UI/cart" || true
+              done
+          resources:
+            limits:
+              memory: 32Mi
+            requests:
+              cpu: 20m
+              memory: 16Mi

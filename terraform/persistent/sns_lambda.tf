@@ -22,7 +22,17 @@ resource "aws_sns_topic_policy" "alerts" {
         Principal = {
           AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"
         }
-        Action   = "sns:*"
+        Action = [
+          "sns:GetTopicAttributes",
+          "sns:SetTopicAttributes",
+          "sns:AddPermission",
+          "sns:RemovePermission",
+          "sns:DeleteTopic",
+          "sns:Subscribe",
+          "sns:ListSubscriptionsByTopic",
+          "sns:Publish",
+          "sns:Receive",
+        ]
         Resource = aws_sns_topic.alerts.arn
       },
       {
@@ -81,7 +91,9 @@ resource "aws_lambda_function" "incident_handler" {
       CLUSTER   = var.cluster_name
       NODEGROUP = var.node_group_name
       TABLE     = aws_dynamodb_table.incidents.name
-      BUCKET    = aws_s3_bucket.incidents.bucket
+      BUCKET    = local.incident_bucket
+      # Used in the COST ALERT record text when the billing alarm fires.
+      COST_THRESHOLD_USD = tostring(var.cost_alert_threshold_usd)
     }
   }
 

@@ -27,7 +27,7 @@ resource "aws_launch_template" "nodes" {
 resource "aws_eks_node_group" "workers" {
   cluster_name    = aws_eks_cluster.this.name
   node_group_name = var.node_group_name
-  node_role_arn   = data.aws_iam_role.eks.arn
+  node_role_arn   = data.aws_iam_role.nodes.arn
 
   subnet_ids = data.terraform_remote_state.persistent.outputs.public_subnet_ids
 

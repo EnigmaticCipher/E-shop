@@ -55,9 +55,15 @@ variable "node_group_name" {
 }
 
 variable "eks_role_name" {
-  description = "Pre-created IAM role that EKS can assume for cluster and nodes."
+  description = "Pre-created IAM role that EKS assumes for the control plane (trust: eks.amazonaws.com)."
   type        = string
   default     = "LabEksClusterRole"
+}
+
+variable "node_role_name" {
+  description = "Pre-created IAM role that worker nodes assume (trust: ec2.amazonaws.com)."
+  type        = string
+  default     = "LabEksNodeRole"
 }
 
 variable "jenkins_role_name" {

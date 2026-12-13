@@ -31,6 +31,27 @@ spec:
             - name: redis
               containerPort: 6379
               protocol: TCP
+          # ShopOps patch P3: Redis resources (see docs/decisions/chart-patches.md).
+          {{- with .Values.redis.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          # ShopOps patch P4: Redis probes (see docs/decisions/chart-patches.md).
+          readinessProbe:
+            exec:
+              command:
+                - redis-cli
+                - ping
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command:
+                - redis-cli
+                - ping
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            failureThreshold: 3
       {{- with .Values.redis.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

@@ -1,0 +1,28 @@
+# ShopOps - carts release overrides.
+# Chart: src/cart/chart (upstream retail-store-sample-app, chart 1.6.3)
+# Install:
+#   helm upgrade --install carts src/cart/chart -n retail -f k8s/values/cart.yaml
+#
+# The cart service keeps its state in the DynamoDB table created by the
+# Terraform persistent stack (name: shopops-carts). No AWS credential is
+# stored here: pods use the node instance role (IMDS hop limit is 2 in the
+# launch template), and scripts/shopops/up.sh can inject session credentials
+# at deploy time when the lab requires them.
+
+app:
+  persistence:
+    provider: dynamodb
+    dynamodb:
+      tableName: shopops-carts
+      createTable: false
+
+# Keep the in-chart DynamoDB Local pod disabled on EKS.
+dynamodb:
+  create: false
+
+resources:
+  limits:
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 384Mi

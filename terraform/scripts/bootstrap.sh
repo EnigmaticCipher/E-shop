@@ -13,7 +13,8 @@ set -euo pipefail
 
 REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
 PROJECT="${PROJECT:-shopops}"
-EKS_ROLE_NAME="${EKS_ROLE_NAME:-LabEksClusterRole}"
+EKS_ROLE_NAME="${EKS_ROLE_NAME:-}"
+NODE_ROLE_NAME="${NODE_ROLE_NAME:-}"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 say() { printf '\n== %s ==\n' "$*"; }
@@ -135,8 +136,49 @@ if grep -qE '^persistent_state_bucket.*123456789012' "$EPHEMERAL_TFVARS"; then
   echo "Set persistent_state_bucket = $BUCKET in ephemeral/terraform.tfvars."
 fi
 
-warn "Edit terraform/persistent/terraform.tfvars and set admin_cidrs to your public IP /32."
-warn "Jenkins will not be reachable until that value is correct."
+if grep -q '203\.0\.113\.10' "$ROOT_DIR/persistent/terraform.tfvars" 2>/dev/null; then
+  warn "Edit terraform/persistent/terraform.tfvars and set admin_cidrs to your public IP /32."
+  warn "Jenkins will not be reachable until that value is correct."
+fi
+
+# ---------------------------------------------------------------------------
+# Incident bucket
+# ---------------------------------------------------------------------------
+# The lab SCP denies s3:GetBucketObjectLockConfiguration, which the AWS provider
+# always calls when it refreshes aws_s3_bucket. The bucket is therefore created
+# here, not in Terraform (see persistent/s3.tf).
+INCIDENT_BUCKET="${PROJECT}-incidents-${ACCOUNT_ID}"
+INCIDENT_EXPIRATION_DAYS="${INCIDENT_BUCKET_EXPIRATION_DAYS:-7}"
+
+say "Incident bucket: $INCIDENT_BUCKET"
+
+if aws s3api head-bucket --bucket "$INCIDENT_BUCKET" >/dev/null 2>&1; then
+  echo "Bucket already exists."
+else
+  aws s3api create-bucket --bucket "$INCIDENT_BUCKET" --region "$REGION" >/dev/null
+  echo "Created."
+fi
+
+aws s3api put-public-access-block \
+  --bucket "$INCIDENT_BUCKET" \
+  --public-access-block-configuration \
+  BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+
+aws s3api put-bucket-encryption \
+  --bucket "$INCIDENT_BUCKET" \
+  --server-side-encryption-configuration \
+  '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
+
+aws s3api put-bucket-ownership-controls \
+  --bucket "$INCIDENT_BUCKET" \
+  --ownership-controls '{"Rules":[{"ObjectOwnership":"BucketOwnerEnforced"}]}'
+
+aws s3api put-bucket-lifecycle-configuration \
+  --bucket "$INCIDENT_BUCKET" \
+  --lifecycle-configuration \
+  "{\"Rules\":[{\"ID\":\"expire-incident-json\",\"Status\":\"Enabled\",\"Filter\":{\"Prefix\":\"incidents/\"},\"Expiration\":{\"Days\":${INCIDENT_EXPIRATION_DAYS}}}]}"
+
+echo "Guardrails applied (private, AES256, expire incidents/ after ${INCIDENT_EXPIRATION_DAYS} days)."
 
 # ---------------------------------------------------------------------------
 # Pre-created Learner Lab resources
@@ -156,7 +198,35 @@ check_role() {
 
 say "Pre-created IAM resources"
 check_role "LabRole"
-check_role "$EKS_ROLE_NAME"
+
+# Learner Lab names the EKS roles with a random prefix/suffix, so discover them
+# by their stable middle part when the environment does not pin them.
+discover_role() {
+  aws iam list-roles \
+    --query "Roles[?contains(RoleName, '$1')].RoleName" \
+    --output text 2>/dev/null | tr '\t' '\n' | head -n 1
+}
+
+[ -n "$EKS_ROLE_NAME" ] || EKS_ROLE_NAME="$(discover_role 'LabEksClusterRole')"
+[ -n "$NODE_ROLE_NAME" ] || NODE_ROLE_NAME="$(discover_role 'LabEksNodeRole')"
+
+if [ -n "$EKS_ROLE_NAME" ]; then
+  check_role "$EKS_ROLE_NAME"
+else
+  fail "no role matching LabEksClusterRole exists."
+  problems=$((problems + 1))
+fi
+
+if [ -n "$NODE_ROLE_NAME" ]; then
+  check_role "$NODE_ROLE_NAME"
+else
+  fail "no role matching LabEksNodeRole exists."
+  problems=$((problems + 1))
+fi
+
+echo "Set these in ephemeral/terraform.tfvars:"
+echo "  eks_role_name  = \"$EKS_ROLE_NAME\""
+echo "  node_role_name = \"$NODE_ROLE_NAME\""
 
 if aws iam get-instance-profile --instance-profile-name LabInstanceProfile >/dev/null 2>&1; then
   echo "OK      instance profile LabInstanceProfile"

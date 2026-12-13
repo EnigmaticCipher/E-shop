@@ -12,6 +12,10 @@ data "aws_iam_role" "eks" {
   name = var.eks_role_name
 }
 
+data "aws_iam_role" "nodes" {
+  name = var.node_role_name
+}
+
 data "aws_iam_role" "jenkins" {
   name = var.jenkins_role_name
 }

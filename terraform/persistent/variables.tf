@@ -147,6 +147,17 @@ variable "node_group_name" {
   default     = "shopops-workers"
 }
 
+variable "cost_alert_threshold_usd" {
+  description = "Estimated-charges alarm threshold in USD. Set to about 60% of the lab budget."
+  type        = number
+  default     = 40
+
+  validation {
+    condition     = var.cost_alert_threshold_usd > 0
+    error_message = "cost_alert_threshold_usd must be positive."
+  }
+}
+
 variable "lambda_log_retention_days" {
   description = "Retention for the incident handler log group."
   type        = number

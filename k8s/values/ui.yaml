@@ -1,0 +1,39 @@
+# ShopOps - ui release overrides.
+# Chart: src/ui/chart (upstream retail-store-sample-app, chart 1.6.3)
+# Install:
+#   helm upgrade --install ui src/ui/chart -n retail -f k8s/values/ui.yaml
+#
+# The UI starts with mock data unless the four backend endpoints are set.
+
+app:
+  endpoints:
+    catalog: http://catalog:80
+    carts: http://carts:80
+    orders: http://orders:80
+    checkout: http://checkout:80
+
+# Plain Service type only. The classic in-tree cloud provider creates the
+# load balancer. Do NOT add nlb/alb annotations: those need the AWS Load
+# Balancer Controller, which this project does not install.
+service:
+  type: LoadBalancer
+
+# Chart default is 128m/512Mi requests. Lower the CPU request but keep it at
+# 200m so the HPA target (50% = 100m) is above the idle usage of the JVM.
+resources:
+  limits:
+    memory: 512Mi
+  requests:
+    cpu: 200m
+    memory: 256Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 50
+
+# On EKS the Service is the edge; the Ingress is only used when a controller
+# is installed on purpose (see docs/k8s-demos.md).
+ingress:
+  enabled: false

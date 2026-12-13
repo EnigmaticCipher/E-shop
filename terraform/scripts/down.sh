@@ -45,6 +45,8 @@ command -v aws >/dev/null 2>&1 || die "aws CLI is not installed (use CloudShell)
 aws sts get-caller-identity >/dev/null 2>&1 \
   || die "AWS credentials are not valid or have expired. Restart the lab session."
 
+ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+
 if [ "$DESTROY_ALL" = true ]; then
   cat <<'EOF'
 WARNING: --all destroys the persistent stack as well:
@@ -91,6 +93,14 @@ destroy_stack ephemeral
 if [ "$DESTROY_ALL" = true ]; then
   destroy_stack persistent
   say "Persistent stack destroyed"
+
+  # The incident bucket is created by bootstrap.sh, not Terraform, so remove it
+  # here (see persistent/s3.tf for why).
+  BUCKET="${PROJECT:-shopops}-incidents-${ACCOUNT_ID}"
+  aws s3 rm "s3://$BUCKET" --recursive >/dev/null 2>&1 || true
+  aws s3api delete-bucket --bucket "$BUCKET" --region "$REGION" >/dev/null 2>&1 || true
+  echo "Removed incident bucket $BUCKET (if it existed)."
+
   echo "The Terraform state bucket and lock table were intentionally kept."
 else
   say "Ephemeral stack destroyed"

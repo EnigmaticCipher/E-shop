@@ -2,7 +2,7 @@
 *.tfvars
 .terraform
 *.tfstate*
-*.lock.hcl
+terraform/**/*.lock.hcl.tmp
 *.log
 
 # Terraform local backend, plans, and Lambda packages

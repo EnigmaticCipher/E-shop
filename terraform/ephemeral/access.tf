@@ -1,7 +1,7 @@
-# Jenkins uses LabRole, while worker nodes use LabEksClusterRole. They are
-# separate principals, so Jenkins needs an explicit mapping to the Kubernetes
-# API. Worker nodes do not: EKS creates the access entry for the managed node
-# group role automatically (API_AND_CONFIG_MAP mode).
+# Jenkins uses LabRole, while worker nodes use the pre-created LabEksNodeRole.
+# They are separate principals, so Jenkins needs an explicit mapping to the
+# Kubernetes API. Worker nodes do not: EKS creates the access entry for the
+# managed node group role automatically (API_AND_CONFIG_MAP mode).
 
 resource "aws_eks_access_entry" "jenkins" {
   cluster_name  = aws_eks_cluster.this.name

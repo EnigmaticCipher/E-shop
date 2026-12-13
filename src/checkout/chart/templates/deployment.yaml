@@ -55,6 +55,14 @@ spec:
             httpGet:
               path: /health
               port: 8080
+          # ShopOps patch P1: liveness probe (see docs/decisions/chart-patches.md).
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           volumeMounts:

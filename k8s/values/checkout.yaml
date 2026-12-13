@@ -1,0 +1,32 @@
+# ShopOps - checkout release overrides.
+# Chart: src/checkout/chart (upstream retail-store-sample-app, chart 1.6.3)
+# Install:
+#   helm upgrade --install checkout src/checkout/chart -n retail -f k8s/values/checkout.yaml
+
+app:
+  persistence:
+    provider: redis
+  endpoints:
+    orders: http://orders:80
+
+redis:
+  create: true
+  image:
+    # The chart default is the Docker Hub image redis:6.0-alpine. The public
+    # ECR mirror avoids Docker Hub pull rate limits on the lab account.
+    repository: public.ecr.aws/docker/library/redis
+    tag: "6.0-alpine"
+  # Read by the patched redis-deployment.yaml (patch P3).
+  resources:
+    limits:
+      memory: 128Mi
+    requests:
+      cpu: 25m
+      memory: 64Mi
+
+resources:
+  limits:
+    memory: 256Mi
+  requests:
+    cpu: 50m
+    memory: 192Mi

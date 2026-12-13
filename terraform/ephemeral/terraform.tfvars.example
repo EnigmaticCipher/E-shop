@@ -6,6 +6,7 @@ eks_version             = "1.33"
 cluster_name            = "eks-shopops"
 node_group_name         = "shopops-workers"
 eks_role_name           = "LabEksClusterRole"
+node_role_name          = "LabEksNodeRole"
 jenkins_role_name       = "LabRole"
 node_instance_type      = "t3.medium"
 node_count              = 2

@@ -75,10 +75,16 @@ fi
 
 EKS_ROLE_NAME="$(tfvar "$EPHEMERAL_TFVARS" eks_role_name)"
 EKS_ROLE_NAME="${EKS_ROLE_NAME:-LabEksClusterRole}"
+NODE_ROLE_NAME="$(tfvar "$EPHEMERAL_TFVARS" node_role_name)"
+NODE_ROLE_NAME="${NODE_ROLE_NAME:-LabEksNodeRole}"
 EKS_VERSION="$(tfvar "$EPHEMERAL_TFVARS" eks_version)"
 
 if ! aws iam get-role --role-name "$EKS_ROLE_NAME" >/dev/null 2>&1; then
   die "IAM role $EKS_ROLE_NAME does not exist. Set eks_role_name in ephemeral/terraform.tfvars."
+fi
+
+if [ "$ONLY" != "persistent" ] && ! aws iam get-role --role-name "$NODE_ROLE_NAME" >/dev/null 2>&1; then
+  die "IAM role $NODE_ROLE_NAME does not exist. Set node_role_name in ephemeral/terraform.tfvars."
 fi
 
 if [ -n "$EKS_VERSION" ]; then

@@ -1,0 +1,9 @@
+# Namespace for the Kubernetes concept demos. Deliberately separate from
+# `retail` so the application namespace only contains the five Helm releases
+# (and the ui HPA).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+  labels:
+    app.kubernetes.io/part-of: shopops

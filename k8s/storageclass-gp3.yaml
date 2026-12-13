@@ -1,0 +1,21 @@
+# gp3 StorageClass for the EBS CSI driver.
+#
+# Kept as the target design, but NOT the default class in this lab: the EBS CSI
+# add-on runs as the pre-created node role, and the Learner Lab denies
+# iam:AttachRolePolicy, so no AmazonEBSCSIDriverPolicy can be attached and the
+# driver cannot create volumes. See k8s/storageclass-local-path.yaml,
+# docs/decisions/terraform-lab-adaptations.md and docs/k8s-demos.md.
+#
+# WaitForFirstConsumer is required for EBS: the volume must be created in the
+# same AZ as the pod that uses it.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: gp3
+provisioner: ebs.csi.aws.com
+parameters:
+  type: gp3
+  fsType: ext4
+allowVolumeExpansion: true
+reclaimPolicy: Delete
+volumeBindingMode: WaitForFirstConsumer

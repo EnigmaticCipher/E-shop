@@ -1,0 +1,41 @@
+# ShopOps - catalog release overrides.
+# Chart: src/catalog/chart (upstream retail-store-sample-app, chart 1.6.3)
+# Install:
+#   helm upgrade --install catalog src/catalog/chart -n retail -f k8s/values/catalog.yaml
+
+app:
+  persistence:
+    provider: mysql
+    database: catalog
+    secret:
+      create: true
+      name: catalog-db
+      username: catalog
+      # Left empty on purpose: the chart generates a random password and
+      # reuses it on upgrade through a lookup of the existing Secret.
+      password: ""
+  search:
+    enabled: false
+
+mysql:
+  create: true
+  persistentVolume:
+    enabled: true
+    size: 5Gi
+    # local-path, not gp3: the EBS CSI driver cannot get IAM permissions in the
+    # Learner Lab (see k8s/storageclass-local-path.yaml).
+    storageClass: local-path
+  # Read by the patched mysql-statefulset.yaml (patch P3).
+  resources:
+    limits:
+      memory: 512Mi
+    requests:
+      cpu: 100m
+      memory: 256Mi
+
+resources:
+  limits:
+    memory: 256Mi
+  requests:
+    cpu: 50m
+    memory: 128Mi

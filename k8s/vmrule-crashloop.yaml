@@ -1,0 +1,68 @@
+# Alerts on the retail workloads. Requires the VictoriaMetrics operator
+# (installed by the victoria-metrics-k8s-stack chart) so the VMRule CRD exists.
+#
+#   kubectl apply -f k8s/vmrule-crashloop.yaml
+#   kubectl get vmrule -n monitoring
+#
+# kube-state-metrics supplies every series used below.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: shopops-workload-health
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: shopops
+spec:
+  groups:
+    - name: shopops-retail-pods
+      interval: 30s
+      rules:
+        - alert: ShopOpsPodCrashLooping
+          expr: increase(kube_pod_container_status_restarts_total{namespace="retail"}[15m]) > 3
+          for: 5m
+          labels:
+            severity: warning
+            namespace: retail
+          annotations:
+            summary: "Pod {{ $labels.pod }} is restarting"
+            description: "Container {{ $labels.container }} in pod {{ $labels.pod }} restarted more than 3 times in 15 minutes."
+
+        - alert: ShopOpsPodNotReady
+          expr: kube_pod_status_ready{namespace="retail",condition="true"} == 0
+          for: 10m
+          labels:
+            severity: warning
+            namespace: retail
+          annotations:
+            summary: "Pod {{ $labels.pod }} is not ready"
+            description: "Pod {{ $labels.pod }} has been not ready for 10 minutes."
+
+        - alert: ShopOpsPodPending
+          expr: kube_pod_status_phase{namespace="retail",phase="Pending"} == 1
+          for: 10m
+          labels:
+            severity: warning
+            namespace: retail
+          annotations:
+            summary: "Pod {{ $labels.pod }} is Pending"
+            description: "Pod {{ $labels.pod }} has been Pending for 10 minutes: check node capacity and PVC binding."
+
+        - alert: ShopOpsPodUnschedulable
+          expr: kube_pod_status_unschedulable{namespace="retail"} == 1
+          for: 10m
+          labels:
+            severity: warning
+            namespace: retail
+          annotations:
+            summary: "Pod {{ $labels.pod }} cannot be scheduled"
+            description: "The scheduler cannot place pod {{ $labels.pod }}. Memory or CPU requests likely exceed node capacity."
+
+        - alert: ShopOpsContainerOOMKilled
+          expr: kube_pod_container_status_last_terminated_reason{namespace="retail",reason="OOMKilled"} == 1
+          for: 5m
+          labels:
+            severity: critical
+            namespace: retail
+          annotations:
+            summary: "Container {{ $labels.container }} was OOMKilled"
+            description: "Container {{ $labels.container }} in pod {{ $labels.pod }} hit its memory limit."

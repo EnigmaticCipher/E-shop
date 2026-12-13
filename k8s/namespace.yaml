@@ -1,0 +1,8 @@
+# Application namespace. All five releases are installed here so the
+# Deployments and Services are simply ui, catalog, carts, orders, checkout.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: retail
+  labels:
+    app.kubernetes.io/part-of: shopops

@@ -1,0 +1,72 @@
+# VictoriaMetrics kubernetes stack values.
+#
+# Install (see scripts/shopops/up.sh):
+#   helm repo add vm https://victoriametrics.github.io/helm-charts/
+#   helm upgrade --install monitoring vm/victoria-metrics-k8s-stack \
+#     -n monitoring --create-namespace -f k8s/monitoring-values.yaml
+#
+# No password lives in this file. up.sh creates the `grafana-admin` Secret from
+# $GRAFANA_ADMIN_PASSWORD (or a freshly generated one it prints once) and the
+# block below only points Grafana at that Secret.
+#
+# NOTE: component key names track the chart version. Pin the chart version in
+# up.sh (VM_CHART_VERSION) and confirm with
+#   helm show values vm/victoria-metrics-k8s-stack --version <pinned>
+# before changing anything here.
+
+grafana:
+  enabled: true
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  # One-day demo: no PVC, no dashboard provisioning from Git.
+  persistence:
+    enabled: false
+  service:
+    # LoadBalancer so the demo can be opened from any browser without a
+    # laptop port-forward. Costs one extra CLB (~$0.03/h) while it exists;
+    # removed with the release on teardown.
+    type: LoadBalancer
+  resources:
+    limits:
+      # 256Mi OOMKilled Grafana 13.3 (bleve indexing); 512Mi is stable.
+      memory: 512Mi
+    requests:
+      cpu: 50m
+      memory: 256Mi
+
+vmsingle:
+  spec:
+    retentionPeriod: "1d"
+    resources:
+      limits:
+        memory: 512Mi
+      requests:
+        cpu: 100m
+        memory: 256Mi
+
+vmalert:
+  spec:
+    resources:
+      limits:
+        memory: 128Mi
+      requests:
+        cpu: 25m
+        memory: 64Mi
+
+kube-state-metrics:
+  resources:
+    limits:
+      memory: 96Mi
+    requests:
+      cpu: 20m
+      memory: 48Mi
+
+prometheus-node-exporter:
+  resources:
+    limits:
+      memory: 64Mi
+    requests:
+      cpu: 20m
+      memory: 32Mi

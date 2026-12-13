@@ -31,8 +31,8 @@ output "incidents_table_name" {
 }
 
 output "incident_bucket" {
-  description = "S3 bucket that stores incident JSON."
-  value       = aws_s3_bucket.incidents.bucket
+  description = "S3 bucket that stores incident JSON (created by bootstrap.sh)."
+  value       = local.incident_bucket
 }
 
 output "sns_topic_arn" {

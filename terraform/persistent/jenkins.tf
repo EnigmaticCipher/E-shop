@@ -57,7 +57,7 @@ resource "aws_instance" "jenkins" {
   monitoring                  = false
 
   root_block_device {
-    volume_size = 30
+    volume_size = var.jenkins_volume_size
     volume_type = "gp3"
     encrypted   = true
   }

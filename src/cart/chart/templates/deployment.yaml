@@ -59,6 +59,20 @@ spec:
               path: /actuator/health/readiness
               port: 8080
             initialDelaySeconds: 10
+          # ShopOps patch P1: startup and liveness probes (see docs/decisions/chart-patches.md).
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            failureThreshold: 3
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           volumeMounts:

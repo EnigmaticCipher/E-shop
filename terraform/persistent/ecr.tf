@@ -73,8 +73,7 @@ resource "aws_ecr_repository_policy" "jenkins_push" {
         Principal = {
           AWS = data.aws_iam_role.lab.arn
         }
-        Action   = local.ecr_push_actions
-        Resource = each.value.arn
+        Action = local.ecr_push_actions
       },
     ]
   })

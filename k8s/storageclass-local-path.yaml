@@ -1,0 +1,19 @@
+# Default StorageClass for this lab.
+#
+# The EBS CSI driver cannot work in the Learner Lab: it inherits the node role
+# and the account denies iam:AttachRolePolicy, so AmazonEBSCSIDriverPolicy can
+# never be attached. Rancher local-path provisions node-local volumes instead,
+# which still demonstrates PVC binding and data surviving pod deletion (not
+# node replacement).
+#
+# The provisioner itself comes from the pinned upstream manifest
+# (v0.0.31); scripts/shopops/up.sh installs it before applying this object.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: local-path
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "true"
+provisioner: rancher.io/local-path
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Delete

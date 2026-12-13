@@ -1,0 +1,39 @@
+# Bare ReplicaSet: no Deployment above it, so nothing rolls it and no revision
+# history exists. Deleting a pod proves the ReplicaSet controller reconciles the
+# replica count; deleting the ReplicaSet deletes its pods with it.
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: demo-web
+  namespace: demo
+  labels:
+    app: demo-web
+    demo: replicaset
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: demo-web
+  template:
+    metadata:
+      labels:
+        app: demo-web
+    spec:
+      containers:
+        - name: web
+          image: public.ecr.aws/docker/library/busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              echo "served by $HOSTNAME" > /tmp/index.html
+              httpd -f -p 8080 -h /tmp
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            limits:
+              memory: 32Mi
+            requests:
+              cpu: 10m
+              memory: 16Mi
