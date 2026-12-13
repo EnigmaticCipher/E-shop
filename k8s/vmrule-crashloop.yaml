@@ -66,3 +66,15 @@ spec:
           annotations:
             summary: "Container {{ $labels.container }} was OOMKilled"
             description: "Container {{ $labels.container }} in pod {{ $labels.pod }} hit its memory limit."
+
+        # Fast path (from the monitoring branch): waiting-reason signal reacts
+        # within ~2m instead of counting restarts over 15m above.
+        - alert: PodCrashLoopBackOff
+          expr: max_over_time(kube_pod_container_status_waiting_reason{namespace="retail",reason="CrashLoopBackOff"}[2m]) == 1
+          for: 1m
+          labels:
+            severity: warning
+            namespace: retail
+          annotations:
+            summary: "Pod {{ $labels.pod }} is CrashLoopBackOff"
+            description: "Container in pod {{ $labels.pod }} is waiting in CrashLoopBackOff (kube-state-metrics waiting reason)."
