@@ -64,3 +64,9 @@ To clean up:
 ```
 docker compose down
 ```
+
+<!-- Jenkins CI/CD test: Cart -->
+
+<!-- Jenkins CI/CD test: Cart, deployment name fix -->
+
+<!-- Jenkins CI/CD test: Cart diagnostics -->

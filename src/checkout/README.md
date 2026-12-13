@@ -64,3 +64,7 @@ To clean up:
 ```
 docker compose down
 ```
+
+<!-- Jenkins CI/CD test: Checkout -->
+
+<!-- Jenkins CI/CD test: Checkout, accepted CVEs -->
